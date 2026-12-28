@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>缶バッジマージ 〜激アツ進化パズル〜</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Matter.js 2D Physics Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background: radial-gradient(circle at 20% 20%, #2a1046 0%, #0d0f24 45%, #070812 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Neon & Glassmorphism */
+    .glass-panel {
+      background: rgba(18, 22, 48, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .neon-border {
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.45), 0 0 36px rgba(34, 211, 238, 0.25), inset 0 0 12px rgba(255, 255, 255, 0.08);
+    }
+
+    /* Screen Shake */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10% { transform: translate(-8px, -6px) rotate(-0.8deg); }
+      20% { transform: translate(8px, 6px) rotate(0.8deg); }
+      30% { transform: translate(-7px, 5px) rotate(-0.5deg); }
+      40% { transform: translate(7px, -5px) rotate(0.5deg); }
+      50% { transform: translate(-5px, -3px) rotate(-0.3deg); }
+      60% { transform: translate(5px, 3px) rotate(0.3deg); }
+      70% { transform: translate(-3px, 2px) rotate(0deg); }
+      80% { transform: translate(3px, -2px) rotate(0deg); }
+    }
+    .shake-active {
+      animation: screenShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Ultra Intense Hyper Shake for Rapid Kyuiiin Barrage */
+    @keyframes hyperShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      10% { transform: translate(-12px, 9px) rotate(-1.5deg) scale(1.015); }
+      20% { transform: translate(11px, -10px) rotate(1.4deg) scale(1.01); }
+      30% { transform: translate(-10px, -8px) rotate(-1.2deg) scale(1.02); }
+      40% { transform: translate(12px, 7px) rotate(1.3deg) scale(1.01); }
+      50% { transform: translate(-9px, 11px) rotate(-1.1deg) scale(1.015); }
+      60% { transform: translate(10px, -9px) rotate(1.2deg) scale(1.02); }
+      70% { transform: translate(-8px, -6px) rotate(-0.9deg) scale(1.01); }
+      80% { transform: translate(8px, 8px) rotate(0.8deg) scale(1.01); }
+      90% { transform: translate(-5px, 4px) rotate(-0.5deg) scale(1.005); }
+    }
+    .hyper-shake-active {
+      animation: hyperShake 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Strobe Rainbow Flash */
+    @keyframes strobeRainbow {
+      0%   { opacity: 0; background: rgba(255, 255, 255, 0.95); }
+      10%  { opacity: 0.78; background: rgba(255, 60, 172, 0.85); }
+      22%  { opacity: 0.15; background: rgba(0, 245, 212, 0.9); }
+      34%  { opacity: 0.85; background: rgba(255, 255, 255, 0.95); }
+      46%  { opacity: 0.2;  background: rgba(255, 230, 0, 0.85); }
+      58%  { opacity: 0.78; background: rgba(0, 187, 249, 0.9); }
+      70%  { opacity: 0.25; background: rgba(255, 60, 172, 0.9); }
+      84%  { opacity: 0.85; background: linear-gradient(135deg, rgba(255,60,172,0.85), rgba(255,230,0,0.85), rgba(0,245,212,0.85)); }
+      100% { opacity: 0; }
+    }
+    .strobe-flash-active {
+      animation: strobeRainbow 0.85s ease-out forwards;
+    }
+
+    /* Popup Fever Word Stamp */
+    @keyframes feverWordPop {
+      0%   { transform: translate(-50%, -50%) scale(0.2) rotate(var(--rot, -8deg)); opacity: 0; }
+      18%  { transform: translate(-50%, -50%) scale(1.22) rotate(var(--rot, -8deg)); opacity: 1; }
+      32%  { transform: translate(-50%, -50%) scale(0.96) rotate(var(--rot, -8deg)); opacity: 1; }
+      82%  { transform: translate(-50%, -50%) scale(1.04) rotate(var(--rot, -8deg)); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.45) rotate(var(--rot, -8deg)); opacity: 0; }
+    }
+    .fever-word-stamp {
+      position: fixed;
+      z-index: 65;
+      pointer-events: none;
+      font-weight: 900;
+      text-shadow: 0 0 18px currentColor, 0 4px 10px rgba(0,0,0,0.95);
+      animation: feverWordPop 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Lightning SVG Strike Flash */
+    @keyframes lightningFlash {
+      0% { opacity: 0; }
+      12% { opacity: 1; }
+      28% { opacity: 0.2; }
+      45% { opacity: 0.95; }
+      70% { opacity: 0.15; }
+      100% { opacity: 0; }
+    }
+    .lightning-active {
+      animation: lightningFlash 0.55s ease-out forwards;
+    }
+    .reach-active {
+      animation: reachPulse 0.7s infinite;
+    }
+
+    /* Pachinko Cut-In Animations */
+    @keyframes cutinSlide {
+      0% { transform: translate(-50%, -50%) skewX(-18deg) scaleX(0); opacity: 0; }
+      15% { transform: translate(-50%, -50%) skewX(-18deg) scaleX(1.08); opacity: 1; }
+      25% { transform: translate(-50%, -50%) skewX(-18deg) scaleX(1); opacity: 1; }
+      80% { transform: translate(-50%, -50%) skewX(-18deg) scaleX(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) skewX(-18deg) scaleX(1.2); opacity: 0; }
+    }
+    .cutin-banner {
+      animation: cutinSlide 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes rainbowText {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .rainbow-text {
+      background: linear-gradient(90deg, #ff3cac, #ffe600, #00f5d4, #00bbf9, #9b5de5, #ff3cac);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: rainbowText 1.6s linear infinite;
+    }
+
+    @keyframes badgeZoomPop {
+      0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+      25% { transform: scale(1.18) rotate(8deg); opacity: 1; }
+      40% { transform: scale(0.95) rotate(-4deg); opacity: 1; }
+      80% { transform: scale(1.04) rotate(0deg); opacity: 1; }
+      100% { transform: scale(1.45) rotate(12deg); opacity: 0; }
+    }
+    .cutin-badge-zoom {
+      animation: badgeZoomPop 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes flashBg {
+      0% { opacity: 0; }
+      10% { opacity: 0.92; }
+      30% { opacity: 0.65; }
+      45% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    .jackpot-flash {
+      animation: flashBg 1.6s ease-out forwards;
+    }
+
+    @keyframes floatingBanner {
+      0% { transform: translate(-50%, -120%) scale(0.8); opacity: 0; }
+      18% { transform: translate(-50%, 0%) scale(1.05); opacity: 1; }
+      80% { transform: translate(-50%, 0%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -120%) scale(0.9); opacity: 0; }
+    }
+    .rank-in-banner {
+      animation: floatingBanner 2.6s ease-in-out forwards;
+    }
+
+    /* Can Badge CSS preview for Evolution & Modals */
+    .badge-preview {
+      position: relative;
+      border-radius: 9999px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.6), inset 0 -2px 5px rgba(0,0,0,0.45);
+    }
+    .badge-preview::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.58) 0%, rgba(255,255,255,0.12) 32%, transparent 50%, rgba(255,255,255,0.22) 100%);
+      pointer-events: none;
+    }
+    .badge-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(236,72,153,0.45); border-radius: 9999px; }
+
+    /* Game Canvas wrapper */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Top 3 leaderboard shimmer */
+    .gold-row {
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.25), rgba(234, 179, 8, 0.08));
+      border: 1px solid rgba(250, 204, 21, 0.7);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.22);
+    }
+    .silver-row {
+      background: linear-gradient(90deg, rgba(226, 232, 240, 0.22), rgba(148, 163, 184, 0.08));
+      border: 1px solid rgba(226, 232, 240, 0.65);
+    }
+    .bronze-row {
+      background: linear-gradient(90deg, rgba(251, 146, 60, 0.22), rgba(194, 65, 12, 0.08));
+      border: 1px solid rgba(251, 146, 60, 0.65);
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 flex flex-col items-center justify-start">
+
+  <!-- Full-Screen Strobe Flash Overlay (for intense button & jackpot effects) -->
+  <div id="globalStrobe" class="hidden fixed inset-0 z-50 pointer-events-none"></div>
+
+  <!-- Full-Screen Lightning Overlay -->
+  <svg id="globalLightning" class="hidden fixed inset-0 w-full h-full z-50 pointer-events-none" viewBox="0 0 1200 800" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="hyperBoltPink" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ff3cac" />
+        <stop offset="50%" stop-color="#ffffff" />
+        <stop offset="100%" stop-color="#ffe600" />
+      </linearGradient>
+      <linearGradient id="hyperBoltCyan" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#00f5d4" />
+        <stop offset="50%" stop-color="#ffffff" />
+        <stop offset="100%" stop-color="#9b5de5" />
+      </linearGradient>
+    </defs>
+    <path d="M180 0 L280 260 L210 290 L380 800 L290 360 L355 320 Z" fill="url(#hyperBoltPink)" opacity="0.92" />
+    <path d="M620 0 L530 220 L600 250 L490 800 L640 310 L570 280 Z" fill="#ffe600" opacity="0.88" />
+    <path d="M1040 0 L900 290 L980 330 L780 800 L920 390 L850 350 Z" fill="url(#hyperBoltCyan)" opacity="0.92" />
+    <path d="M40 120 L480 380 L440 430 L1180 680 L500 440 L540 390 Z" fill="#ffffff" opacity="0.72" />
+  </svg>
+
+  <!-- Barrage Combo Pill -->
+  <div id="barrageComboHud" class="hidden fixed bottom-5 right-5 z-60 pointer-events-none px-5 py-2.5 rounded-2xl bg-gradient-to-r from-pink-600 via-amber-400 to-cyan-400 text-slate-950 font-black shadow-[0_0_32px_rgba(255,60,172,0.85)] border-2 border-white">
+    <div class="text-[10px] tracking-[0.2em] uppercase leading-none">連打モード</div>
+    <div class="text-2xl sm:text-3xl leading-tight tabular-nums">
+      ⚡ <span id="barrageCountText">12</span> 連射!!
+    </div>
+  </div>
+
+  <!-- Rank-In Toast Banner -->
+  <div id="rankInToast" class="hidden fixed top-4 left-1/2 z-50 pointer-events-none">
+    <div class="px-6 py-2 rounded-full bg-gradient-to-r from-pink-600 via-amber-400 to-cyan-500 text-slate-950 font-black text-lg sm:text-xl tracking-wider shadow-2xl border-2 border-white">
+      ★ RANK IN!! 自己ベスト更新 ★
+    </div>
+  </div>
+
+  <!-- Header Bar -->
+  <header class="w-full max-w-6xl glass-panel rounded-2xl px-3 sm:px-5 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-pink-500 via-amber-400 to-cyan-400 flex items-center justify-center text-lg shadow-lg border-2 border-white/80">
+        🌟
+      </div>
+      <div>
+        <h1 class="text-base sm:text-xl font-black tracking-tight rainbow-text leading-tight">
+          缶バッジマージ 〜激アツ進化パズル〜
+        </h1>
+        <p class="text-[10px] sm:text-xs text-slate-300 leading-tight">
+          全9段階・同じ缶バッジで進化！MAX同士がぶつかると<span class="text-pink-400 font-bold">きゅぃぃぃん！</span>消滅!!
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- Sound Toggle & Volume -->
+      <div class="flex items-center gap-1.5 bg-slate-900/70 rounded-xl px-2.5 py-1.5 border border-white/10">
+        <button id="soundToggleBtn" class="text-xs sm:text-sm font-bold text-cyan-300 hover:text-white transition" title="音声ON/OFF">
+          🔊 ON
+        </button>
+        <input id="volumeSlider" type="range" min="0" max="100" value="75" class="w-16 sm:w-20 accent-pink-500 cursor-pointer" />
+      </div>
+
+      <!-- Test Kyuiiin Button -->
+      <button id="testKyuiiinBtn" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-pink-600 via-amber-400 to-cyan-400 hover:brightness-110 active:scale-95 text-slate-950 shadow-[0_0_20px_rgba(255,60,172,0.65)] border-2 border-white/90 transition animate-pulse">
+        ⚡ 激アツきゅぃぃぃん連射試聴
+      </button>
+
+      <!-- Custom Image Modal Button -->
+      <button id="openCustomBtn" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-95 text-white shadow-lg border border-cyan-300/40 transition">
+        🖼️ 画像カスタム
+      </button>
+
+      <!-- Ranking Modal Button -->
+      <button id="openRankingBtn" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-95 text-slate-950 shadow-lg border border-amber-200/70 transition">
+        🏆 ランキング
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+
+    <!-- Left Panel: Score, Next, Controls -->
+    <section class="lg:col-span-3 flex flex-row lg:flex-col gap-2.5 flex-wrap">
+      <!-- Score Card -->
+      <div class="glass-panel rounded-2xl p-3 flex-1 min-w-[140px]">
+        <div class="flex items-center justify-between text-xs text-slate-300 font-bold">
+          <span>スコア</span>
+          <span id="comboBadge" class="hidden px-2 py-0.5 rounded-full bg-pink-500 text-white text-[10px] font-black animate-bounce">
+            2連鎖!
+          </span>
+        </div>
+        <div id="scoreDisplay" class="text-2xl sm:text-3xl font-black text-white tracking-wider tabular-nums mt-0.5">
+          0
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-amber-300 font-bold mt-1 pt-1 border-t border-white/10">
+          <span>ベスト</span>
+          <span id="bestScoreDisplay" class="tabular-nums">0</span>
+        </div>
+      </div>
+
+      <!-- Next Badge Card -->
+      <div class="glass-panel rounded-2xl p-3 flex-1 min-w-[130px] flex flex-col items-center justify-center">
+        <div class="text-xs text-cyan-300 font-bold w-full flex items-center justify-between mb-1">
+          <span>ネクスト</span>
+          <span id="nextStageLabel" class="text-[10px] text-slate-300">Lv.1</span>
+        </div>
+        <div id="nextBadgePreview" class="badge-preview w-12 h-12 sm:w-14 sm:h-14 border-2 border-white/80 my-0.5">
+          <!-- filled by JS -->
+        </div>
+        <div id="nextStageName" class="text-[11px] font-bold text-slate-200 mt-1 truncate max-w-full">
+          ミニ星
+        </div>
+      </div>
+
+      <!-- Actions Card -->
+      <div class="glass-panel rounded-2xl p-3 w-full flex flex-col gap-2">
+        <div class="flex items-center justify-between text-[11px] text-slate-300 font-bold">
+          <span>MAX消滅回数</span>
+          <span id="jackpotCountDisplay" class="text-pink-400 font-black text-sm">0 回</span>
+        </div>
+        <button id="retryBtn" class="w-full py-2 rounded-xl font-black text-sm bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 active:scale-95 text-white shadow-md border border-pink-300/40 transition">
+          ↻ リトライ
+        </button>
+        <p class="text-[10px] text-slate-400 leading-snug text-center">
+          クリック / タップで缶バッジを落とします。<br class="hidden sm:inline" />ドラッグで位置調整できます。
+        </p>
+      </div>
+    </section>
+
+    <!-- Center Panel: Game Canvas Container -->
+    <section class="lg:col-span-6 flex flex-col items-center justify-center w-full">
+      <div id="gameFrame" class="relative w-full max-w-[440px] aspect-[3/4] glass-panel rounded-3xl p-2 neon-border border-2 border-pink-500/60 overflow-hidden transition-colors">
+        <!-- Matter.js / Custom Render Canvas -->
+        <canvas id="gameCanvas" class="rounded-2xl bg-slate-950/60"></canvas>
+
+        <!-- Reach Indicator Text -->
+        <div id="reachAlert" class="hidden absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none z-20 px-4 py-1 rounded-full bg-red-600/90 border border-red-200 text-white text-xs font-black tracking-widest shadow-lg animate-pulse">
+          🔥 リーチ！あと1個で激アツ消滅!!
+        </div>
+
+        <!-- Grace Timer Warning -->
+        <div id="dangerTimerBox" class="hidden absolute top-11 left-1/2 -translate-x-1/2 pointer-events-none z-20 px-3 py-0.5 rounded-full bg-amber-500/95 text-slate-950 text-[11px] font-black shadow-lg">
+          危険！ <span id="dangerCountdown">2.5</span>s
+        </div>
+
+        <!-- Pachinko Jackpot Cut-In Overlay -->
+        <div id="cutinOverlay" class="hidden absolute inset-0 z-40 pointer-events-none overflow-hidden rounded-2xl">
+          <!-- Blackout + Flash -->
+          <div id="cutinFlash" class="absolute inset-0 bg-slate-950/90"></div>
+          <!-- Lightning SVG Beams -->
+          <svg class="absolute inset-0 w-full h-full opacity-90" viewBox="0 0 400 540" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="boltGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff3cac" />
+                <stop offset="50%" stop-color="#ffe600" />
+                <stop offset="100%" stop-color="#00f5d4" />
+              </linearGradient>
+            </defs>
+            <path d="M80 0 L150 180 L110 210 L210 540 L165 260 L205 225 Z" fill="url(#boltGrad)" opacity="0.85" />
+            <path d="M330 0 L240 200 L280 230 L170 540 L225 275 L190 245 Z" fill="#fff" opacity="0.65" />
+          </svg>
+          <!-- Diagonal Banner -->
+          <div id="cutinBanner" class="absolute top-1/2 left-1/2 w-[125%] py-4 bg-gradient-to-r from-pink-600 via-yellow-400 to-cyan-500 border-y-4 border-white shadow-[0_0_40px_rgba(255,60,172,0.9)] flex flex-col items-center justify-center">
+            <div class="text-xs sm:text-sm font-black tracking-[0.25em] text-slate-950 drop-shadow">
+              ★ MAX EVOLUTION JACKPOT ★
+            </div>
+            <div class="text-3xl sm:text-4xl font-black text-white drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)] tracking-wider">
+              大当たり!!
+            </div>
+            <div class="text-xl sm:text-2xl font-black rainbow-text drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+              +3,000pt!!
+            </div>
+          </div>
+          <!-- Zoomed Stage 9 Badge -->
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div id="cutinBadgeContainer" class="badge-preview w-32 h-32 sm:w-36 sm:h-36 border-4 border-yellow-300 shadow-[0_0_50px_rgba(250,204,21,0.95)]"></div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="gameOverOverlay" class="hidden absolute inset-0 z-30 bg-slate-950/82 backdrop-blur-sm flex flex-col items-center justify-center p-5 rounded-2xl text-center">
+          <div class="text-rose-400 font-black text-xs tracking-widest mb-1">GAME OVER</div>
+          <h2 class="text-3xl font-black text-white drop-shadow mb-2">終了！</h2>
+          <div class="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-3 mb-4 w-full max-w-[260px]">
+            <div class="text-xs text-slate-300 font-bold">今回のスコア</div>
+            <div id="finalScoreText" class="text-4xl font-black rainbow-text tabular-nums">0</div>
+            <div class="text-[11px] text-pink-300 font-bold mt-1">
+              MAX消滅回数: <span id="finalJackpotText">0</span> 回
+            </div>
+          </div>
+
+          <div class="w-full max-w-[260px] flex flex-col gap-2">
+            <input id="playerNameInput" type="text" maxlength="12" placeholder="名前を入力（例：ななし）"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-cyan-400/50 text-white text-sm font-bold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-500 text-center" />
+            <button id="registerScoreBtn" class="w-full py-2.5 rounded-xl font-black text-sm bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 hover:brightness-110 active:scale-95 shadow-lg transition">
+              🏆 ランキングに登録する
+            </button>
+            <button id="overlayRetryBtn" class="w-full py-2 rounded-xl font-bold text-sm bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
+              もう一度あそぶ
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Evolution Chart (全9段階 進化表) -->
+    <section class="lg:col-span-3 glass-panel rounded-2xl p-3">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-black text-cyan-300 flex items-center gap-1.5">
+          <span>✨ 進化表（全9段階）</span>
+        </h2>
+        <span class="text-[10px] text-pink-300 font-bold">Lv.9×2で消滅</span>
+      </div>
+      <div id="evolutionChart" class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 max-h-[420px] overflow-y-auto pr-1">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: 画像カスタム -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col border border-cyan-400/40 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-cyan-300">🖼️ 缶バッジ画像カスタム</h3>
+          <p class="text-[11px] text-slate-300">自分の写真やSDキャラを選ぶと、自動で丸い缶バッジに加工されます。</p>
+        </div>
+        <button id="closeCustomBtn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+      <div id="customSlotsContainer" class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto">
+        <!-- Populated by JS -->
+      </div>
+      <div class="px-5 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
+        <button id="resetImagesBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 transition">
+          すべて初期アイコンに戻す
+        </button>
+        <button id="doneCustomBtn" class="px-5 py-2 rounded-xl text-sm font-black bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg">
+          決定してゲームに戻る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ランキング (ホール掲示板風) -->
+  <div id="rankingModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-panel rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col border border-amber-400/50 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-amber-950/80 to-slate-900/80">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-amber-300">🏆 ランキング掲示板</h3>
+          <p class="text-[11px] text-amber-100/80">Top 3は金・銀・銅フレームで輝きます！</p>
+        </div>
+        <button id="closeRankingBtn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+      <div id="rankingListContainer" class="p-4 flex flex-col gap-2 overflow-y-auto min-h-[220px]">
+        <!-- Populated by JS -->
+      </div>
+      <div class="px-5 py-3 border-t border-white/10 flex items-center justify-between bg-slate-900/60">
+        <button id="clearRankingBtn" class="text-[11px] text-slate-400 hover:text-rose-300 underline">
+          履歴をクリア
+        </button>
+        <button id="doneRankingBtn" class="px-4 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. BADGE STAGES CONFIGURATION (全9段階)
+       ========================================================================= */
+    const STAGES = [
+      { level: 1, name: 'ミニ星', radius: 18, score: 10,   emoji: '⭐', bg: ['#fef08a', '#f59e0b'], rim: ['#fef9c3', '#b45309'], holo: false },
+      { level: 2, name: 'ハート', radius: 24, score: 30,   emoji: '💖', bg: ['#fbcfe8', '#ec4899'], rim: ['#fce7f3', '#9d174d'], holo: false },
+      { level: 3, name: 'アイス', radius: 30, score: 60,   emoji: '🍦', bg: ['#bae6fd', '#0ea5e9'], rim: ['#e0f2fe', '#0369a1'], holo: false },
+      { level: 4, name: 'ネコ缶', radius: 37, score: 100,  emoji: '🐱', bg: ['#fed7aa', '#f97316'], rim: ['#ffedd5', '#9a3412'], holo: false },
+      { level: 5, name: '音符',   radius: 44, score: 160,  emoji: '🎵', bg: ['#ddd6fe', '#8b5cf6'], rim: ['#ede9fe', '#5b21b6'], holo: false },
+      { level: 6, name: 'ダイヤ', radius: 52, score: 250,  emoji: '💎', bg: ['#99f6e4', '#14b8a6'], rim: ['#ccfbf1', '#115e59'], holo: true  },
+      { level: 7, name: '王冠',   radius: 61, score: 400,  emoji: '👑', bg: ['#fde047', '#eab308'], rim: ['#fef9c3', '#854d0e'], holo: true  },
+      { level: 8, name: 'ユニコーン', radius: 70, score: 700, emoji: '🦄', bg: ['#f5d0fe', '#d946ef'], rim: ['#fae8ff', '#86198f'], holo: true  },
+      { level: 9, name: '超特大虹', radius: 80, score: 3000, emoji: '🌈', bg: ['#ff3cac', '#00f5d4'], rim: ['#fef08a', '#ec4899'], holo: true  }
+    ];
+
+    // Custom uploaded images per stage index (0..8)
+    const customImages = new Array(STAGES.length).fill(null);
+    const customDataUrls = new Array(STAGES.length).fill(null);
+
+    /* =========================================================================
+       2. WEB AUDIO API SOUND ENGINE (No external files needed!)
+       ========================================================================= */
+    const SoundEngine = {
+      ctx: null,
+      masterGain: null,
+      enabled: true,
+      volume: 0.75,
+      lastClackTime: 0,
+      lastReachTime: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.enabled ? this.volume : 0;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      setVolume(val) {
+        this.volume = val;
+        if (this.masterGain) {
+          this.masterGain.gain.setValueAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime);
+        }
+      },
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.masterGain) {
+          this.masterGain.gain.setValueAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime);
+        }
+        return this.enabled;
+      },
+
+      // Realistic hard/light "カチャッ / コロン" badge collision sound
+      playClack(speed) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        if (now - this.lastClackTime < 0.06) return; // throttle
+        if (speed < 1.2) return;
+        this.lastClackTime = now;
+
+        const vol = Math.min(0.28, (speed / 12) * 0.28);
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = 680 + Math.random() * 280;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, now + 0.045);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      },
+
+      // Rising pitch metallic chime "シャキン！ / ピロリンッ！" when badges merge
+      playMerge(stageIndex, combo) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+        const base = scale[Math.min(scale.length - 1, stageIndex)] * Math.pow(1.06, Math.min(6, combo - 1));
+
+        // Metallic shimmer chord
+        [1, 1.5, 2].forEach((mult, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx === 0 ? 'sine' : 'triangle';
+          const t = now + idx * 0.035;
+          osc.frequency.setValueAtTime(base * mult, t);
+          osc.frequency.exponentialRampToValueAtTime(base * mult * 1.12, t + 0.14);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.22 / (idx + 1), t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28 + stageIndex * 0.02);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.35 + stageIndex * 0.02);
+        });
+      },
+
+      // Iconic Pachinko "きゅぃぃぃん！" distinct 10-hit rapid barrage + heavy bass "ドゴォン！"
+      playKyuiiinJackpot(totalShots = 10) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const burstGain = this.ctx.createGain();
+        burstGain.gain.setValueAtTime(0.9, now);
+        burstGain.connect(this.masterGain);
+
+        // 1) Distinct 10-hit "きゅぃん！" barrage so every single hit pops clearly!
+        const stepDuration = 0.135; // Clear separation per hit (~7.4 hits/sec)
+        let offset = 0;
+        for (let i = 0; i < totalShots; i++) {
+          const progress = totalShots > 1 ? i / (totalShots - 1) : 1;
+          const t = now + offset;
+          offset += stepDuration;
+
+          const startFreq = 820 + progress * 900;
+          const peakFreq = 2200 + progress * 2200;
+
+          const osc = this.ctx.createOscillator();
+          const bp = this.ctx.createBiquadFilter();
+          const env = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(peakFreq, t + 0.085);
+
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(peakFreq * 0.8, t);
+          bp.Q.value = 3.5;
+
+          const shotVol = 0.24 + progress * 0.14;
+          env.gain.setValueAtTime(0.001, t);
+          env.gain.linearRampToValueAtTime(shotVol, t + 0.008);
+          env.gain.exponentialRampToValueAtTime(0.001, t + 0.115);
+
+          osc.connect(bp);
+          bp.connect(env);
+          env.connect(burstGain);
+
+          osc.start(t);
+          osc.stop(t + 0.125);
+        }
+
+        // 2) Finale long soaring "きゅぃぃぃぃぃぃん！！"
+        const finaleT = now + offset;
+        const sirenOsc = this.ctx.createOscillator();
+        const sirenLfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const sirenGain = this.ctx.createGain();
+
+        sirenOsc.type = 'sawtooth';
+        sirenOsc.frequency.setValueAtTime(1400, finaleT);
+        sirenOsc.frequency.exponentialRampToValueAtTime(5400, finaleT + 0.62);
+
+        sirenLfo.type = 'sine';
+        sirenLfo.frequency.setValueAtTime(24, finaleT);
+        lfoGain.gain.setValueAtTime(160, finaleT);
+        sirenLfo.connect(lfoGain);
+        lfoGain.connect(sirenOsc.frequency);
+
+        const sirenBp = this.ctx.createBiquadFilter();
+        sirenBp.type = 'bandpass';
+        sirenBp.frequency.setValueAtTime(3000, finaleT);
+        sirenBp.Q.value = 2.8;
+
+        sirenGain.gain.setValueAtTime(0.001, finaleT);
+        sirenGain.gain.linearRampToValueAtTime(0.32, finaleT + 0.04);
+        sirenGain.gain.exponentialRampToValueAtTime(0.001, finaleT + 0.72);
+
+        sirenOsc.connect(sirenBp);
+        sirenBp.connect(sirenGain);
+        sirenGain.connect(burstGain);
+        sirenOsc.start(finaleT);
+        sirenLfo.start(finaleT);
+        sirenOsc.stop(finaleT + 0.76);
+        sirenLfo.stop(finaleT + 0.76);
+
+        // 3) Heavy bass explosion "ドゴォン！"
+        const boomT = finaleT + 0.18;
+        const boomOsc = this.ctx.createOscillator();
+        const boomGain = this.ctx.createGain();
+        boomOsc.type = 'sine';
+        boomOsc.frequency.setValueAtTime(135, boomT);
+        boomOsc.frequency.exponentialRampToValueAtTime(32, boomT + 0.45);
+        boomGain.gain.setValueAtTime(0.55, boomT);
+        boomGain.gain.exponentialRampToValueAtTime(0.001, boomT + 0.48);
+        boomOsc.connect(boomGain);
+        boomGain.connect(burstGain);
+        boomOsc.start(boomT);
+        boomOsc.stop(boomT + 0.5);
+
+        const bufferSize = this.ctx.sampleRate * 0.45;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const noiseFilter = this.ctx.createBiquadFilter();
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.setValueAtTime(2100, boomT);
+        noiseFilter.frequency.exponentialRampToValueAtTime(180, boomT + 0.42);
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.26, boomT);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, boomT + 0.44);
+
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(burstGain);
+        noise.start(boomT);
+
+        // 4) Sparkly jackpot arpeggio chimes
+        const notes = [1046.5, 1318.51, 1567.98, 2093.0, 2637.02, 3135.96];
+        notes.forEach((freq, i) => {
+          const t = boomT + 0.08 + i * 0.055;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+          osc.connect(gain);
+          gain.connect(burstGain);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      },
+
+      playReach() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastReachTime < 1.1) return;
+        this.lastReachTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.16);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      },
+
+      playRankIn() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + idx * 0.08;
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      },
+
+      playGameOver() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [392, 349.23, 329.63, 261.63].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const t = now + idx * 0.14;
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+    };
+
+    /* =========================================================================
+       3. LEADERBOARD (localStorage)
+       ========================================================================= */
+    const STORAGE_KEY_RANKING = 'can_badge_merge_ranking_v1';
+
+    function loadRankings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RANKING);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRanking(name, score, jackpots) {
+      const list = loadRankings();
+      const entry = {
+        name: (name || 'ななし').trim().slice(0, 12),
+        score,
+        jackpots,
+        date: new Date().toLocaleDateString('ja-JP')
+      };
+      list.push(entry);
+      list.sort((a, b) => b.score - a.score);
+      const top = list.slice(0, 15);
+      localStorage.setItem(STORAGE_KEY_RANKING, JSON.stringify(top));
+      return top;
+    }
+
+    function getBestScore() {
+      const list = loadRankings();
+      return list.length > 0 ? list[0].score : 0;
+    }
+
+    /* =========================================================================
+       4. MATTER.JS PHYSICS & GAME STATE
+       ========================================================================= */
+    const { Engine, World, Bodies, Body, Events } = Matter;
+
+    const LOGICAL_W = 420;
+    const LOGICAL_H = 560;
+    const DEAD_LINE_Y = 98;
+    const DROP_Y = 48;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let engine, world;
+    let badgeBodies = [];
+    let particles = [];
+    let popups = [];
+
+    let score = 0;
+    let bestScore = getBestScore();
+    let hasShownRankIn = false;
+    let jackpotCount = 0;
+    let combo = 0;
+    let lastMergeTime = 0;
+
+    let currentStage = randomDropStage();
+    let nextStage = randomDropStage();
+    let dropX = LOGICAL_W / 2;
+    let canDrop = true;
+    let isGameOver = false;
+    let isFrozen = false;
+    let dangerTime = 0;
+    let lastFrameTime = performance.now();
+
+    function randomDropStage() {
+      // Spawn Lv.1 to Lv.4 for snappy fun pacing
+      const r = Math.random();
+      if (r < 0.36) return 0;
+      if (r < 0.68) return 1;
+      if (r < 0.88) return 2;
+      return 3;
+    }
+
+    function initPhysics() {
+      if (engine) {
+        World.clear(world);
+        Engine.clear(engine);
+      }
+      engine = Engine.create();
+      engine.world.gravity.y = 1.45;
+      world = engine.world;
+
+      const wallThick = 40;
+      const walls = [
+        // Floor
+        Bodies.rectangle(LOGICAL_W / 2, LOGICAL_H + wallThick / 2 - 4, LOGICAL_W + wallThick * 2, wallThick, { isStatic: true, friction: 0.45 }),
+        // Left Wall
+        Bodies.rectangle(-wallThick / 2 + 4, LOGICAL_H / 2, wallThick, LOGICAL_H * 2, { isStatic: true, friction: 0.35 }),
+        // Right Wall
+        Bodies.rectangle(LOGICAL_W + wallThick / 2 - 4, LOGICAL_H / 2, wallThick, LOGICAL_H * 2, { isStatic: true, friction: 0.35 })
+      ];
+      World.add(world, walls);
+
+      badgeBodies = [];
+      particles = [];
+      popups = [];
+      score = 0;
+      jackpotCount = 0;
+      combo = 0;
+      hasShownRankIn = false;
+      dangerTime = 0;
+      isGameOver = false;
+      isFrozen = false;
+      canDrop = true;
+      currentStage = randomDropStage();
+      nextStage = randomDropStage();
+      bestScore = getBestScore();
+
+      updateHUD();
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('dangerTimerBox').classList.add('hidden');
+      document.getElementById('reachAlert').classList.add('hidden');
+      document.getElementById('gameFrame').classList.remove('reach-active');
+
+      // Collision listener for merging & sound
+      Events.on(engine, 'collisionStart', handleCollision);
+    }
+
+    function createBadgeBody(x, y, stageIndex) {
+      const cfg = STAGES[stageIndex];
+      const body = Bodies.circle(x, y, cfg.radius, {
+        restitution: 0.24,
+        friction: 0.38,
+        density: 0.002 + stageIndex * 0.0005
+      });
+      body.stageIndex = stageIndex;
+      body.merging = false;
+      body.bornAt = performance.now();
+      World.add(world, body);
+      badgeBodies.push(body);
+      return body;
+    }
+
+    function dropBadge() {
+      if (!canDrop || isGameOver || isFrozen) return;
+      SoundEngine.init();
+      const cfg = STAGES[currentStage];
+      const clampedX = Math.max(cfg.radius + 8, Math.min(LOGICAL_W - cfg.radius - 8, dropX));
+      createBadgeBody(clampedX, DROP_Y, currentStage);
+      canDrop = false;
+
+      currentStage = nextStage;
+      nextStage = randomDropStage();
+      updateHUD();
+
+      setTimeout(() => {
+        if (!isGameOver) canDrop = true;
+      }, 420);
+    }
+
+    function handleCollision(event) {
+      if (isFrozen || isGameOver) return;
+      const pairs = event.pairs;
+      for (const pair of pairs) {
+        const a = pair.bodyA;
+        const b = pair.bodyB;
+
+        if (a.stageIndex === undefined || b.stageIndex === undefined) {
+          // Badge hit wall/floor
+          const speed = Math.hypot(
+            (a.velocity ? a.velocity.x : 0) - (b.velocity ? b.velocity.x : 0),
+            (a.velocity ? a.velocity.y : 0) - (b.velocity ? b.velocity.y : 0)
+          );
+          SoundEngine.playClack(speed);
+          continue;
+        }
+
+        if (a.merging || b.merging) continue;
+
+        if (a.stageIndex === b.stageIndex) {
+          a.merging = true;
+          b.merging = true;
+          const midX = (a.position.x + b.position.x) / 2;
+          const midY = (a.position.y + b.position.y) / 2;
+          const stage = a.stageIndex;
+
+          // Combo tracking
+          const now = performance.now();
+          combo = (now - lastMergeTime < 1500) ? combo + 1 : 1;
+          lastMergeTime = now;
+
+          if (stage === STAGES.length - 1) {
+            // Two Stage 9 (MAX) badges collided -> JACKPOT!!
+            triggerStage9Jackpot(a, b, midX, midY);
+          } else {
+            // Normal merge -> evolve to next stage
+            World.remove(world, [a, b]);
+            badgeBodies = badgeBodies.filter(body => body !== a && body !== b);
+
+            const nextIdx = stage + 1;
+            const newBadge = createBadgeBody(midX, midY, nextIdx);
+            Body.setVelocity(newBadge, { x: 0, y: -2.2 });
+
+            const gain = STAGES[nextIdx].score + (combo > 1 ? combo * 25 : 0);
+            addScore(gain);
+            spawnParticles(midX, midY, STAGES[nextIdx].bg[1], 16 + nextIdx * 2, false);
+            spawnPopup(midX, midY, `+${gain}`, '#fff', nextIdx >= 6);
+            SoundEngine.playMerge(nextIdx, combo);
+          }
+          updateHUD();
+        } else {
+          // Different stage badges clack together
+          const speed = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+          SoundEngine.playClack(speed);
+        }
+      }
+    }
+
+    function addScore(points) {
+      score += points;
+      if (score > bestScore && bestScore > 0 && !hasShownRankIn) {
+        hasShownRankIn = true;
+        showRankInToast();
+      }
+      if (score > bestScore) {
+        bestScore = score;
+      }
+    }
+
+    function showRankInToast() {
+      SoundEngine.playRankIn();
+      const toast = document.getElementById('rankInToast');
+      toast.classList.remove('hidden');
+      toast.classList.add('rank-in-banner');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('rank-in-banner');
+      }, 2700);
+    }
+
+    /* =========================================================================
+       5. STAGE 9 PACHINKO JACKPOT CUT-IN & "きゅぃぃぃん！"
+       ========================================================================= */
+    function triggerStage9Jackpot(bodyA, bodyB, midX, midY) {
+      isFrozen = true;
+      jackpotCount++;
+      addScore(3000);
+
+      // Remove both Stage 9 badges
+      World.remove(world, [bodyA, bodyB]);
+      badgeBodies = badgeBodies.filter(b => b !== bodyA && b !== bodyB);
+
+      // Show Cut-In Overlay
+      const overlay = document.getElementById('cutinOverlay');
+      const flash = document.getElementById('cutinFlash');
+      const banner = document.getElementById('cutinBanner');
+      const badgeBox = document.getElementById('cutinBadgeContainer');
+      const frame = document.getElementById('gameFrame');
+
+      // Render Stage 9 image/emoji inside cut-in zoom badge
+      badgeBox.innerHTML = '';
+      fillBadgePreviewElement(badgeBox, STAGES.length - 1);
+
+      overlay.classList.remove('hidden');
+      flash.classList.remove('jackpot-flash');
+      // Screen shake + Sound + 10-hit synchronized action barrage!
+      frame.classList.remove('hyper-shake-active');
+      void frame.offsetWidth;
+      frame.classList.add('hyper-shake-active');
+      SoundEngine.playKyuiiinJackpot(10);
+      triggerHyperVisualFX(10, midX, midY);
+
+      // Resume physics after cut-in & 10-hit action finishes
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        isFrozen = false;
+      }, 2100);
+    }
+
+    let barrageTotalCount = 0;
+    let barrageResetTimer = null;
+
+    function spawnFeverWordStamp(customText) {
+      const words = [
+        { text: 'きゅぃん!!', color: '#00f5d4' },
+        { text: '大当たり!!', color: '#ffe600' },
+        { text: 'FEVER!!', color: '#ff3cac' },
+        { text: '確定!!', color: '#ffffff' },
+        { text: '激アツ!!', color: '#fb7185' }
+      ];
+      const pick = customText
+        ? { text: customText, color: ['#ffe600', '#00f5d4', '#ff3cac'][Math.floor(Math.random() * 3)] }
+        : words[Math.floor(Math.random() * words.length)];
+      const el = document.createElement('div');
+      el.className = 'fever-word-stamp text-3xl sm:text-5xl tracking-wider whitespace-nowrap';
+      el.textContent = pick.text;
+      el.style.color = pick.color;
+      el.style.left = `${18 + Math.random() * 64}%`;
+      el.style.top = `${16 + Math.random() * 62}%`;
+      el.style.setProperty('--rot', `${-16 + Math.random() * 32}deg`);
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 980);
+    }
+
+    function triggerHyperVisualFX(shots = 10, originX = LOGICAL_W * 0.5, originY = LOGICAL_H * 0.45) {
+      // Strobe Rainbow Flash
+      const strobe = document.getElementById('globalStrobe');
+      strobe.classList.remove('hidden', 'strobe-flash-active');
+      void strobe.offsetWidth;
+      strobe.classList.add('strobe-flash-active');
+      setTimeout(() => strobe.classList.add('hidden'), 900);
+
+      // Global Lightning Bolts
+      const lightning = document.getElementById('globalLightning');
+      lightning.classList.remove('hidden', 'lightning-active');
+      void lightning.offsetWidth;
+      lightning.classList.add('lightning-active');
+      setTimeout(() => lightning.classList.add('hidden'), 600);
+
+      // Hyper Shake Game Frame
+      const frame = document.getElementById('gameFrame');
+      frame.classList.remove('hyper-shake-active');
+      void frame.offsetWidth;
+      frame.classList.add('hyper-shake-active');
+
+      // 10-hit synchronized bursts matching the 10-shot audio interval (135ms)
+      for (let i = 0; i < shots; i++) {
+        setTimeout(() => {
+          spawnFeverWordStamp(`きゅぃん×${i + 1}!!`);
+          const rx = originX + (Math.random() - 0.5) * 180;
+          const ry = originY + (Math.random() - 0.5) * 180;
+          spawnParticles(rx, ry, '#ffe600', 18, true);
+          if (i % 2 === 0) {
+            spawnPopup(rx, ry, 'きゅぃん!', '#00f5d4', true);
+          }
+        }, i * 135);
+      }
+
+      // Finale big explosion & score popup
+      setTimeout(() => {
+        spawnPopup(originX, originY, '+3,000pt!!', '#ffe600', true);
+        spawnParticles(originX, originY, '#ff3cac', 65, true);
+      }, shots * 135);
+
+      // Update Barrage Mode Combo Counter HUD
+      barrageTotalCount += shots;
+      const hud = document.getElementById('barrageComboHud');
+      document.getElementById('barrageCountText').textContent = barrageTotalCount;
+      hud.classList.remove('hidden');
+      clearTimeout(barrageResetTimer);
+      barrageResetTimer = setTimeout(() => {
+        hud.classList.add('hidden');
+        barrageTotalCount = 0;
+      }, 2600);
+    }
+
+    /* =========================================================================
+       6. PARTICLES & POPUPS
+       ========================================================================= */
+    function spawnParticles(x, y, baseColor, count, isConfetti) {
+      const palette = isConfetti
+        ? ['#ff3cac', '#ffe600', '#00f5d4', '#00bbf9', '#9b5de5', '#ffffff']
+        : [baseColor, '#ffffff', '#fde047'];
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = isConfetti ? 2 + Math.random() * 9 : 1.5 + Math.random() * 5.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (isConfetti ? 2.5 : 0),
+          size: isConfetti ? 6 + Math.random() * 6 : 2.5 + Math.random() * 3.5,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.35,
+          life: 1,
+          decay: isConfetti ? 0.012 + Math.random() * 0.012 : 0.025 + Math.random() * 0.02,
+          isConfetti
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color, isBig) {
+      popups.push({
+        x, y, text, color, isBig,
+        vy: isBig ? -2.2 : -1.5,
+        life: 1
+      });
+    }
+
+    /* =========================================================================
+       7. CANVAS RENDERING (Glossy Can Badges + Holographic Sheen)
+       ========================================================================= */
+    function drawCanBadge(x, y, stageIndex, angle = 0, alpha = 1) {
+      const cfg = STAGES[stageIndex];
+      const r = cfg.radius;
+      const img = customImages[stageIndex];
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Outer shadow
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+
+      // Metallic rim circle
+      const rimGrad = ctx.createLinearGradient(-r, -r, r, r);
+      rimGrad.addColorStop(0, cfg.rim[0]);
+      rimGrad.addColorStop(0.5, '#ffffff');
+      rimGrad.addColorStop(1, cfg.rim[1]);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      // Inner badge face
+      const innerR = r - Math.max(2.5, r * 0.085);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (img) {
+        // Draw uploaded custom photo cropped inside circle
+        const scale = Math.max((innerR * 2) / img.width, (innerR * 2) / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      } else {
+        // Gradient background + Emoji
+        const bgGrad = ctx.createRadialGradient(-innerR * 0.3, -innerR * 0.3, innerR * 0.1, 0, 0, innerR);
+        bgGrad.addColorStop(0, cfg.bg[0]);
+        bgGrad.addColorStop(1, cfg.bg[1]);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(-innerR, -innerR, innerR * 2, innerR * 2);
+
+        ctx.font = `${Math.floor(innerR * 1.15)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cfg.emoji, 0, innerR * 0.08);
+      }
+
+      // Holographic shimmer for high stages
+      if (cfg.holo) {
+        const holoGrad = ctx.createLinearGradient(-innerR, -innerR, innerR, innerR);
+        holoGrad.addColorStop(0, 'rgba(255, 60, 172, 0.22)');
+        holoGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.05)');
+        holoGrad.addColorStop(1, 'rgba(0, 245, 212, 0.25)');
+        ctx.fillStyle = holoGrad;
+        ctx.fillRect(-innerR, -innerR, innerR * 2, innerR * 2);
+      }
+
+      ctx.restore();
+
+      // Diagonal glossy reflection sheen (shifts subtly relative to badge rotation!)
+      ctx.save();
+      ctx.rotate(-angle * 0.7);
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+      ctx.clip();
+      const glossGrad = ctx.createLinearGradient(-innerR, -innerR, innerR * 0.6, innerR * 0.6);
+      glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
+      glossGrad.addColorStop(0.32, 'rgba(255, 255, 255, 0.14)');
+      glossGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+      glossGrad.addColorStop(0.88, 'rgba(255, 255, 255, 0.22)');
+      glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glossGrad;
+      ctx.fillRect(-innerR, -innerR, innerR * 2, innerR * 2);
+      ctx.restore();
+
+      // Inner crisp bevel ring
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform((rect.width * dpr) / LOGICAL_W, 0, 0, (rect.height * dpr) / LOGICAL_H, 0, 0);
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(32, now - lastFrameTime);
+      lastFrameTime = now;
+
+      if (!isFrozen && !isGameOver) {
+        Engine.update(engine, dt);
+      }
+
+      // Clear background
+      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      // Subtle arcade grid lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= LOGICAL_W; x += 42) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, LOGICAL_H); ctx.stroke();
+      }
+      for (let y = 0; y <= LOGICAL_H; y += 42) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke();
+      }
+
+      // Red dashed dead line
+      ctx.save();
+      ctx.setLineDash([7, 7]);
+      ctx.strokeStyle = dangerTime > 0 ? 'rgba(248, 113, 113, 0.95)' : 'rgba(244, 63, 94, 0.52)';
+      ctx.lineWidth = dangerTime > 0 ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(0, DEAD_LINE_Y);
+      ctx.lineTo(LOGICAL_W, DEAD_LINE_Y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Drop guide line & preview badge
+      if (canDrop && !isGameOver && !isFrozen) {
+        const cfg = STAGES[currentStage];
+        const clampedX = Math.max(cfg.radius + 8, Math.min(LOGICAL_W - cfg.radius - 8, dropX));
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(clampedX, DROP_Y);
+        ctx.lineTo(clampedX, LOGICAL_H);
+        ctx.stroke();
+        ctx.restore();
+
+        drawCanBadge(clampedX, DROP_Y, currentStage, 0, 0.92);
+      }
+
+      // Draw physics badges + check danger & reach
+      let isDangerNow = false;
+      let stage8Count = 0;
+      for (const body of badgeBodies) {
+        const cfg = STAGES[body.stageIndex];
+        drawCanBadge(body.position.x, body.position.y, body.stageIndex, body.angle, 1);
+
+        if (body.stageIndex === STAGES.length - 2) {
+          stage8Count++;
+        }
+
+        // Only count as crossing deadline if badge settled > 900ms after birth
+        if (now - body.bornAt > 900 && (body.position.y - cfg.radius) < DEAD_LINE_Y) {
+          isDangerNow = true;
+        }
+      }
+
+      // Reach alert (2 or more Stage 8 badges on board)
+      const reachEl = document.getElementById('reachAlert');
+      const frameEl = document.getElementById('gameFrame');
+      if (stage8Count >= 2 && !isGameOver) {
+        reachEl.classList.remove('hidden');
+        frameEl.classList.add('reach-active');
+        SoundEngine.playReach();
+      } else {
+        reachEl.classList.add('hidden');
+        frameEl.classList.remove('reach-active');
+      }
+
+      // Grace timer for game over
+      const dangerBox = document.getElementById('dangerTimerBox');
+      const dangerCountdown = document.getElementById('dangerCountdown');
+      if (isDangerNow && !isGameOver && !isFrozen) {
+        dangerTime += dt;
+        const left = Math.max(0, (2500 - dangerTime) / 1000);
+        dangerBox.classList.remove('hidden');
+        dangerCountdown.textContent = left.toFixed(1);
+        if (dangerTime >= 2500) {
+          triggerGameOver();
+        }
+      } else if (!isGameOver) {
+        dangerTime = Math.max(0, dangerTime - dt * 2);
+        if (dangerTime <= 0) dangerBox.classList.add('hidden');
+      }
+
+      // Update & draw particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.isConfetti) p.vy += 0.22;
+        p.rot += p.vRot;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.isConfetti) {
+          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Update & draw score popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y += pop.vy;
+        pop.life -= 0.022;
+        if (pop.life <= 0) {
+          popups.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.font = pop.isBig ? '900 24px "M PLUS Rounded 1c", sans-serif' : '800 16px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+        ctx.lineWidth = 4;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function triggerGameOver() {
+      isGameOver = true;
+      SoundEngine.playGameOver();
+      document.getElementById('dangerTimerBox').classList.add('hidden');
+      document.getElementById('finalScoreText').textContent = score.toLocaleString();
+      document.getElementById('finalJackpotText').textContent = jackpotCount;
+      document.getElementById('gameOverOverlay').classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       8. UI HELPERS & RENDERERS
+       ========================================================================= */
+    function fillBadgePreviewElement(el, stageIndex) {
+      const cfg = STAGES[stageIndex];
+      const url = customDataUrls[stageIndex];
+      el.style.background = `radial-gradient(circle at 30% 30%, ${cfg.bg[0]}, ${cfg.bg[1]})`;
+      el.style.borderColor = cfg.rim[0];
+      if (url) {
+        el.innerHTML = `<img src="${url}" alt="${cfg.name}" />`;
+      } else {
+        el.innerHTML = `<span class="select-none" style="font-size: 1.4em; line-height:1;">${cfg.emoji}</span>`;
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('scoreDisplay').textContent = score.toLocaleString();
+      document.getElementById('bestScoreDisplay').textContent = bestScore.toLocaleString();
+      document.getElementById('jackpotCountDisplay').textContent = `${jackpotCount} 回`;
+
+      const comboBadge = document.getElementById('comboBadge');
+      if (combo > 1) {
+        comboBadge.textContent = `${combo}連鎖!`;
+        comboBadge.classList.remove('hidden');
+      } else {
+        comboBadge.classList.add('hidden');
+      }
+
+      const nextCfg = STAGES[nextStage];
+      document.getElementById('nextStageLabel').textContent = `Lv.${nextCfg.level}`;
+      document.getElementById('nextStageName').textContent = nextCfg.name;
+      fillBadgePreviewElement(document.getElementById('nextBadgePreview'), nextStage);
+    }
+
+    function renderEvolutionChart() {
+      const container = document.getElementById('evolutionChart');
+      container.innerHTML = '';
+      STAGES.forEach((cfg, idx) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-2 p-1.5 rounded-xl bg-slate-900/60 border border-white/10 ${idx === STAGES.length - 1 ? 'border-pink-400/70 bg-pink-950/30' : ''}`;
+        row.innerHTML = `
+          <div class="badge-preview w-8 h-8 border-2 shrink-0" data-evo-idx="${idx}"></div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-black text-white leading-tight truncate">Lv.${cfg.level} ${cfg.name}</div>
+            <div class="text-[9px] text-slate-300 leading-tight">${idx === STAGES.length - 1 ? '×2で消滅 +3000pt!' : `${cfg.score}pt`}</div>
+          </div>
+        `;
+        container.appendChild(row);
+        fillBadgePreviewElement(row.querySelector('[data-evo-idx]'), idx);
+      });
+    }
+
+    function renderCustomSlots() {
+      const container = document.getElementById('customSlotsContainer');
+      container.innerHTML = '';
+      STAGES.forEach((cfg, idx) => {
+        const card = document.createElement('div');
+        card.className = 'flex flex-col items-center p-2.5 rounded-2xl bg-slate-900/70 border border-white/10 gap-2';
+        card.innerHTML = `
+          <div class="badge-preview w-16 h-16 border-2" data-custom-preview="${idx}"></div>
+          <div class="text-xs font-black text-white">Lv.${cfg.level} ${cfg.name}</div>
+          <label class="w-full text-center cursor-pointer px-2 py-1 rounded-lg bg-cyan-600/80 hover:bg-cyan-500 text-white text-[11px] font-bold transition">
+            画像を選ぶ
+            <input type="file" accept="image/*" class="hidden" data-upload-idx="${idx}" />
+          </label>
+        `;
+        container.appendChild(card);
+        fillBadgePreviewElement(card.querySelector('[data-custom-preview]'), idx);
+
+        card.querySelector('input[type="file"]').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              customImages[idx] = img;
+              customDataUrls[idx] = ev.target.result;
+              fillBadgePreviewElement(card.querySelector('[data-custom-preview]'), idx);
+              renderEvolutionChart();
+              updateHUD();
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+    }
+
+    function renderRankingModal() {
+      const container = document.getElementById('rankingListContainer');
+      const list = loadRankings();
+      container.innerHTML = '';
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center text-slate-400 text-sm py-10">まだ記録がありません。<br/>プレイして最初の1位になろう！</div>`;
+        return;
+      }
+      list.forEach((entry, idx) => {
+        const rank = idx + 1;
+        let rowClass = 'bg-slate-900/60 border border-white/10';
+        let badgeEmoji = `${rank}位`;
+        if (rank === 1) { rowClass = 'gold-row'; badgeEmoji = '🥇 1位'; }
+        else if (rank === 2) { rowClass = 'silver-row'; badgeEmoji = '🥈 2位'; }
+        else if (rank === 3) { rowClass = 'bronze-row'; badgeEmoji = '🥉 3位'; }
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-3 py-2 rounded-2xl ${rowClass}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="font-black text-xs w-12 shrink-0 text-amber-200">${badgeEmoji}</div>
+            <div class="badge-preview w-8 h-8 border-2 shrink-0" data-rank-badge="${idx}"></div>
+            <div class="min-w-0">
+              <div class="font-black text-sm text-white truncate">${entry.name}</div>
+              <div class="text-[10px] text-slate-300">${entry.date} / MAX消滅 ${entry.jackpots || 0}回</div>
+            </div>
+          </div>
+          <div class="font-black text-lg text-amber-300 tabular-nums shrink-0 pl-2">${entry.score.toLocaleString()}</div>
+        `;
+        container.appendChild(row);
+        const iconStage = rank === 1 ? 8 : rank === 2 ? 7 : rank === 3 ? 6 : Math.max(0, 5 - (rank % 5));
+        fillBadgePreviewElement(row.querySelector('[data-rank-badge]'), iconStage);
+      });
+    }
+
+    /* =========================================================================
+       9. INPUT & EVENT BINDINGS
+       ========================================================================= */
+    function getLogicalX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      return ((clientX - rect.left) / rect.width) * LOGICAL_W;
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (isGameOver) return;
+      dropX = getLogicalX(e.clientX);
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (isGameOver) return;
+      dropX = getLogicalX(e.clientX);
+      dropBadge();
+    });
+
+    // Sound Controls
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    soundToggleBtn.addEventListener('click', () => {
+      const on = SoundEngine.toggle();
+      soundToggleBtn.textContent = on ? '🔊 ON' : '🔇 OFF';
+      soundToggleBtn.className = on
+        ? 'text-xs sm:text-sm font-bold text-cyan-300 hover:text-white transition'
+        : 'text-xs sm:text-sm font-bold text-slate-500 hover:text-white transition';
+    });
+
+    document.getElementById('volumeSlider').addEventListener('input', (e) => {
+      SoundEngine.setVolume(Number(e.target.value) / 100);
+    });
+
+    document.getElementById('testKyuiiinBtn').addEventListener('click', () => {
+      SoundEngine.playKyuiiinJackpot(10);
+      triggerHyperVisualFX(10);
+    });
+
+    // Retry Buttons
+    document.getElementById('retryBtn').addEventListener('click', initPhysics);
+    document.getElementById('overlayRetryBtn').addEventListener('click', initPhysics);
+
+    // Custom Image Modal
+    const customModal = document.getElementById('customModal');
+    document.getElementById('openCustomBtn').addEventListener('click', () => {
+      renderCustomSlots();
+      customModal.classList.remove('hidden');
+    });
+    document.getElementById('closeCustomBtn').addEventListener('click', () => customModal.classList.add('hidden'));
+    document.getElementById('doneCustomBtn').addEventListener('click', () => customModal.classList.add('hidden'));
+    document.getElementById('resetImagesBtn').addEventListener('click', () => {
+      customImages.fill(null);
+      customDataUrls.fill(null);
+      renderCustomSlots();
+      renderEvolutionChart();
+      updateHUD();
+    });
+
+    // Ranking Modal
+    const rankingModal = document.getElementById('rankingModal');
+    document.getElementById('openRankingBtn').addEventListener('click', () => {
+      renderRankingModal();
+      rankingModal.classList.remove('hidden');
+    });
+    document.getElementById('closeRankingBtn').addEventListener('click', () => rankingModal.classList.add('hidden'));
+    document.getElementById('doneRankingBtn').addEventListener('click', () => rankingModal.classList.add('hidden'));
+    document.getElementById('clearRankingBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY_RANKING);
+      bestScore = 0;
+      updateHUD();
+      renderRankingModal();
+    });
+
+    document.getElementById('registerScoreBtn').addEventListener('click', () => {
+      const name = document.getElementById('playerNameInput').value;
+      saveRanking(name, score, jackpotCount);
+      bestScore = getBestScore();
+      updateHUD();
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      renderRankingModal();
+      rankingModal.classList.remove('hidden');
+    });
+
+    // Window resize & Boot
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      resizeCanvas();
+      renderEvolutionChart();
+      initPhysics();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
